@@ -1,0 +1,33 @@
+name: Extract project zip
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract accuknox.zip into repo root
+        run: |
+          set -e
+          mkdir -p /tmp/extract
+          unzip -o accuknox.zip -d /tmp/extract
+          find /tmp/extract -maxdepth 3 -print
+          count=$(find /tmp/extract -mindepth 1 -maxdepth 1 | wc -l)
+          if [ "$count" -eq 1 ] && [ -d "$(find /tmp/extract -mindepth 1 -maxdepth 1)" ]; then
+            src="$(find /tmp/extract -mindepth 1 -maxdepth 1)"
+          else
+            src=/tmp/extract
+          fi
+          echo "Copying from $src"
+          rsync -a --exclude='.git/' --exclude='accuknox.zip' "$src"/ ./
+          rm -f accuknox.zip
+          rm -f .github/workflows/extract-zip.yml
+          rmdir .github/workflows .github 2>/dev/null || true
+          git config user.name "R0CKKING2004"
+          git config user.email "mk004mani@gmail.com"
+          git add -A
+          git status --short
+          git commit -m "Add AccuKnox Django project files"
+          git push
